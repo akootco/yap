@@ -1,10 +1,12 @@
 package co.akoot.plugins.yap.listeners
 
 import co.akoot.plugins.bluefox.BlueFox
+import co.akoot.plugins.bluefox.extensions.mix
 import co.akoot.plugins.bluefox.extensions.profile
-import co.akoot.plugins.bluefox.util.parse
+import co.akoot.plugins.bluefox.util.*
 import co.akoot.plugins.yap.Yap
 import co.akoot.plugins.yap.extensions.asEmbed
+import co.akoot.plugins.yap.extensions.username
 import net.dv8tion.jda.api.EmbedBuilder
 import net.dv8tion.jda.api.audit.ActionType
 import net.dv8tion.jda.api.entities.channel.ChannelType
@@ -15,7 +17,7 @@ import net.dv8tion.jda.api.events.message.MessageReceivedEvent
 import net.dv8tion.jda.api.events.session.ReadyEvent
 import net.dv8tion.jda.api.events.session.SessionDisconnectEvent
 import net.dv8tion.jda.api.hooks.ListenerAdapter
-import java.awt.Color
+import net.kyori.adventure.text.format.TextColor
 import java.time.Duration
 import java.time.Instant
 
@@ -69,7 +71,7 @@ class DiscordListener(val plugin: Yap) : ListenerAdapter() {
                             "This is so sad, ${user.effectiveName} has left us...",
                             "Rest in peace, @${user.name}. *You may be missed...*",
                             smallPic = false,
-                            color = Color(
+                            color = java.awt.Color(
                                 0x487587
                             )
                         )
@@ -80,13 +82,37 @@ class DiscordListener(val plugin: Yap) : ListenerAdapter() {
     }
 
     override fun onMessageReceived(event: MessageReceivedEvent) {
-        val authorId = event.author.idLong
-        val message = event.message.contentDisplay
+        if (event.message.author.idLong == BlueFox.jda?.selfUser?.idLong) return
+        val author = event.author
+        val authorId = author.idLong
+        val message = event.message.contentStripped
         if (event.channel != BlueFox.channels["minecraft"]) return
         val viewers = plugin.server.onlinePlayers.filterNot {
-            it.profile.getDiscordId() == authorId || authorId in it.profile.ignoredDiscordUsers
+            authorId in it.profile.ignoredDiscordUsers
         }
-        plugin.broadcast(message.parse(), viewers = viewers)
+        val member = event.member
+
+        val color: TextColor? = member?.let {
+            val roles = it.roles.map { role -> role.name.lowercase() }
+            if ("admin" in roles) getColor("discordAdmin")
+            else if ("elite" in roles) getColor("discordElite")
+            else if ("mod" in roles) getColor("discordMod")
+            else if ("donator" in roles) getColor("discordDonator")
+            else null
+        }?.mix(Color.Month)
+
+        val prefix = mutableListOf(color + "◆ ")
+        if (member == null) {
+            prefix += color(event.author.username, null)
+        } else {
+            val shift = member.primaryRole?.colors?.isHolographic == true
+            val colors = member.primaryRole?.textColors ?: (null to null)
+            val name = member.nickname ?: author.username
+            prefix += color(name, randomShift = shift, colors.first, colors.second)
+        }
+        prefix += color + " » "
+        prefix += message.parse()
+        plugin.broadcast(prefix, viewers = viewers)
     }
 
     override fun onReady(event: ReadyEvent) {

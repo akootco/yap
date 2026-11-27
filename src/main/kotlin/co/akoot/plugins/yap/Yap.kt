@@ -10,7 +10,6 @@ import co.akoot.plugins.bluefox.util.*
 import co.akoot.plugins.bluefox.util.Text.Companion.plus
 import co.akoot.plugins.yap.api.*
 import co.akoot.plugins.yap.commands.*
-import co.akoot.plugins.yap.extensions.getMember
 import co.akoot.plugins.yap.extensions.username
 import co.akoot.plugins.yap.listeners.ChatListener
 import co.akoot.plugins.yap.listeners.DiscordListener
@@ -184,6 +183,14 @@ class Yap : FoxPlugin("yap") {
         }
         //todo: discord stuff
     }
+
+    fun broadcast(
+        components: MutableList<Component>,
+        viewers: Collection<Audience> = server.onlinePlayers,
+        discordMessage: String? = null,
+        discordEmbed: MessageEmbed? = null,
+        author: Player? = null
+    ) = broadcast(components.zip, viewers, discordMessage, discordEmbed, author)
 
     fun renderChatMessage(
         source: Player,
