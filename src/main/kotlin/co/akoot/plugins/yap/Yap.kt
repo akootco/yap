@@ -29,6 +29,7 @@ class Yap : FoxPlugin("yap") {
         lateinit var history: History
 
         val linkTracker = LinkTracker()
+        val discordMessages: MutableMap<Int, Long> = mutableMapOf()
     }
 
     val chatThemes = registerConfig("themes")
@@ -146,7 +147,7 @@ class Yap : FoxPlugin("yap") {
         discordMessage: String? = null,
         discordEmbed: MessageEmbed? = null,
         author: Player? = null
-    ) = broadcast(message.parse(), viewers)
+    ): Int = broadcast(message.parse(), viewers)
 
     fun broadcast(
         component: Component,
@@ -154,7 +155,7 @@ class Yap : FoxPlugin("yap") {
         discordMessage: String? = null,
         discordEmbed: MessageEmbed? = null,
         author: Player? = null
-    ) {
+    ): Int {
         val index = if (author != null) {
             history.addMessage(author.profile.parseTheme(defaultChatFormat).append(component))
         } else {
@@ -182,6 +183,7 @@ class Yap : FoxPlugin("yap") {
             )
         }
         //todo: discord stuff
+        return index
     }
 
     fun broadcast(
@@ -190,7 +192,7 @@ class Yap : FoxPlugin("yap") {
         discordMessage: String? = null,
         discordEmbed: MessageEmbed? = null,
         author: Player? = null
-    ) = broadcast(components.zip, viewers, discordMessage, discordEmbed, author)
+    ): Int = broadcast(components.zip, viewers, discordMessage, discordEmbed, author)
 
     fun renderChatMessage(
         source: Player,
@@ -212,5 +214,13 @@ class Yap : FoxPlugin("yap") {
         } else {
             Component.text("[") + sourceDisplayName + "] " + message
         }
+    }
+
+    fun renderDiscordMessage(
+        title: String,
+        username: String,
+        message: String
+    ): String {
+        return "**$title** $username » ${stripColor(message)}"
     }
 }

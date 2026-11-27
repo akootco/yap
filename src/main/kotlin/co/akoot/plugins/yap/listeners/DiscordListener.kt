@@ -112,7 +112,8 @@ class DiscordListener(val plugin: Yap) : ListenerAdapter() {
         }
         prefix += color + " » "
         prefix += message.parse()
-        plugin.broadcast(prefix, viewers = viewers)
+        val index = plugin.broadcast(prefix, viewers = viewers)
+        Yap.discordMessages[index] = event.messageIdLong
     }
 
     override fun onReady(event: ReadyEvent) {
